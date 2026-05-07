@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: skypulse
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: BASE_URL_VISUAL_CROSSING
+        value: https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/
+      - key: VISUAL_CROSSING_API_KEY
+        sync: false

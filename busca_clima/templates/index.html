@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyPulse | Clima Premium</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #0a0f1e;
+            --surface: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08);
+            --border-hover: rgba(99,179,237,0.4);
+            --text: #f0f4ff;
+            --muted: rgba(240,244,255,0.45);
+            --accent: #63b3ed;
+            --shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        body.rainy        { --bg: #0d1520; --accent: #90cdf4; }
+        body.cloudy       { --bg: #111827; --accent: #a0aec0; }
+        body.clear-night  { --bg: #05081a; --accent: #b794f4; }
+        body.sunny        { --bg: #0f1a2e; --accent: #fbd38d; }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            transition: background 1s ease;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 60% 40% at 80% 10%, rgba(99,179,237,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 50% at 10% 80%, rgba(159,122,234,0.06) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .page { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; }
+
+        .header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 2.5rem; flex-wrap: wrap; gap: 1rem;
+        }
+        .logo { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
+        .logo span { color: var(--accent); }
+        .stat-badge {
+            font-size: 0.8rem; color: var(--muted);
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 999px; padding: 0.4rem 1rem;
+        }
+        .stat-badge b { color: var(--accent); }
+
+        .search-form { display: flex; gap: 0.75rem; margin-bottom: 2.5rem; }
+        .search-input {
+            flex: 1; background: var(--surface); border: 1px solid var(--border);
+            border-radius: 14px; padding: 1rem 1.25rem; color: var(--text);
+            font-size: 1rem; font-family: 'Inter', sans-serif; outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-input::placeholder { color: var(--muted); }
+        .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,179,237,0.12); }
+        .search-btn {
+            background: var(--accent); color: #0a0f1e; border: none; border-radius: 14px;
+            padding: 0 1.5rem; font-weight: 700; font-family: 'Syne', sans-serif;
+            font-size: 0.95rem; cursor: pointer; display: flex; align-items: center;
+            gap: 0.5rem; transition: filter 0.2s, transform 0.15s; white-space: nowrap;
+        }
+        .search-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+        .error-box {
+            background: rgba(252,129,129,0.1); border: 1px solid rgba(252,129,129,0.3);
+            color: #fc8181; padding: 1rem 1.25rem; border-radius: 12px; margin-bottom: 2rem;
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+
+        .weather-hero {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 24px; padding: 2.5rem; margin-bottom: 1.5rem;
+            display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center;
+            animation: fadeUp 0.5s ease both;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .city-name {
+            font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 4vw, 3rem);
+            font-weight: 800; line-height: 1.1; margin-bottom: 0.4rem;
+        }
+        .city-meta { color: var(--muted); font-size: 0.9rem; }
+        .city-meta span { margin-right: 1rem; }
+        .temp-block { text-align: right; }
+        .temp-num {
+            font-family: 'Syne', sans-serif; font-size: clamp(4rem, 10vw, 7rem);
+            font-weight: 300; line-height: 1; color: var(--accent);
+        }
+        .temp-desc { color: var(--muted); font-size: 1rem; text-transform: capitalize; margin-top: 0.25rem; }
+
+        .stats-row {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem; margin-bottom: 1.5rem; animation: fadeUp 0.5s 0.1s ease both;
+        }
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+            padding: 1.25rem; display: flex; align-items: center; gap: 0.9rem; transition: border-color 0.2s;
+        }
+        .stat-card:hover { border-color: var(--border-hover); }
+        .stat-icon {
+            width: 38px; height: 38px; background: rgba(99,179,237,0.1); border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; color: var(--accent); flex-shrink: 0;
+        }
+        .stat-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.2rem; }
+        .stat-value { font-weight: 600; font-size: 1rem; }
+
+        .section-title {
+            font-family: 'Syne', sans-serif; font-size: 0.8rem; font-weight: 700;
+            letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem;
+        }
+        .forecast-grid {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.75rem;
+            margin-bottom: 2.5rem; animation: fadeUp 0.5s 0.2s ease both;
+        }
+        .forecast-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+            padding: 1rem 0.5rem; text-align: center; transition: all 0.2s;
+        }
+        .forecast-card:hover { border-color: var(--border-hover); transform: translateY(-3px); }
+        .fc-day { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.6rem; }
+        .fc-icon { color: var(--accent); margin: 0.3rem 0; display: flex; justify-content: center; }
+        .fc-max { font-weight: 700; font-size: 0.95rem; }
+        .fc-min { font-size: 0.8rem; color: var(--muted); }
+
+        .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; animation: fadeUp 0.5s 0.3s ease both; }
+        .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 1.5rem; }
+        .panel-title {
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+            margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;
+        }
+        .panel-title i { color: var(--accent); }
+
+        .history-item, .popular-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.65rem 0; border-bottom: 1px solid var(--border);
+            cursor: pointer; text-decoration: none; color: inherit; transition: color 0.15s;
+        }
+        .history-item:last-child, .popular-item:last-child { border-bottom: none; }
+        .history-item:hover .hi-city, .popular-item:hover .pi-city { color: var(--accent); }
+        .hi-city, .pi-city { font-size: 0.9rem; font-weight: 500; }
+        .hi-meta { font-size: 0.75rem; color: var(--muted); }
+        .hi-temp { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); font-size: 0.95rem; }
+        .pi-count {
+            font-size: 0.75rem; color: var(--muted); background: rgba(99,179,237,0.08);
+            border-radius: 999px; padding: 0.2rem 0.6rem;
+        }
+
+        .empty-state { text-align: center; padding: 5rem 2rem; animation: fadeUp 0.5s ease both; }
+        .empty-icon { color: var(--accent); margin-bottom: 1.5rem; opacity: 0.6; }
+        .empty-title { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; margin-bottom: 0.75rem; }
+        .empty-sub { color: var(--muted); font-size: 1rem; }
+
+        .loading-overlay {
+            position: fixed; inset: 0; background: rgba(10,15,30,0.85);
+            backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center;
+            z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .loading-overlay.active { opacity: 1; pointer-events: all; }
+        .spinner {
+            width: 50px; height: 50px; border: 3px solid rgba(99,179,237,0.2);
+            border-top-color: var(--accent); border-radius: 50%;
+            animation: spin 0.9s linear infinite; margin: 0 auto 1rem;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-content p { color: var(--muted); font-size: 0.9rem; }
+
+        @media (max-width: 768px) {
+            .weather-hero { grid-template-columns: 1fr; }
+            .temp-block { text-align: left; }
+            .forecast-grid { grid-template-columns: repeat(4, 1fr); }
+            .bottom-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 480px) {
+            .forecast-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+    </style>
+</head>
+
+{% set icon = weather.icon if weather else '' %}
+{% if 'rain' in icon or 'storm' in icon %}{% set theme = 'rainy' %}
+{% elif 'cloud' in icon %}{% set theme = 'cloudy' %}
+{% elif 'night' in icon %}{% set theme = 'clear-night' %}
+{% elif weather %}{% set theme = 'sunny' %}
+{% else %}{% set theme = '' %}{% endif %}
+
+<body class="{{ theme }}">
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-content">
+        <div class="spinner"></div>
+        <p>Consultando dados atmosféricos...</p>
+    </div>
+</div>
+
+<div class="page">
+    <header class="header">
+        <div class="logo">Sky<span>Pulse</span></div>
+        <div class="stat-badge"><b>{{ total_buscas }}</b> consultas realizadas</div>
+    </header>
+
+    <form action="/" method="GET" class="search-form" id="searchForm">
+        <input class="search-input" type="text" name="cidade" id="cityInput"
+               value="{{ cidade }}"
+               placeholder="Digite qualquer cidade do mundo... (ex: Tokyo, Paris, São Paulo)"
+               autocomplete="off" autofocus>
+        <button class="search-btn" type="submit">
+            <i data-lucide="search" style="width:16px;height:16px;"></i>
+            Buscar
+        </button>
+    </form>
+
+    {% if error %}
+    <div class="error-box">
+        <i data-lucide="alert-circle" style="width:18px;height:18px;flex-shrink:0;"></i>
+        {{ error }}
+    </div>
+    {% endif %}
+
+    {% if weather %}
+
+    <div class="weather-hero">
+        <div>
+            <div class="city-name">{{ weather.cidade }}</div>
+            <div class="city-meta">
+                <span>📅 {{ weather.data }}</span>
+                {% if weather.hora %}<span>🕐 {{ weather.hora }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="temp-block">
+            <div class="temp-num">{{ weather.temperatura | round | int }}°</div>
+            <div class="temp-desc">{{ weather.icon | replace('-', ' ') }}</div>
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon"><i data-lucide="droplets" style="width:18px;height:18px;"></i></div>
+            <div>
+                <div class="stat-label">Umidade</div>
+                <div class="stat-value">{{ weather.umidade | round | int }}%</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i data-lucide="wind" style="width:18px;height:18px;"></i></div>
+            <div>
+                <div class="stat-label">Vento</div>
+                <div class="stat-value">{{ weather.vento | round | int }} km/h</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i data-lucide="cloud-rain" style="width:18px;height:18px;"></i></div>
+            <div>
+                <div class="stat-label">Precipitação</div>
+                <div class="stat-value">{{ weather.precipitacao | default(0) }} mm</div>
+            </div>
+        </div>
+        {% if weather.previsao and weather.previsao|length > 0 %}
+        <div class="stat-card">
+            <div class="stat-icon"><i data-lucide="thermometer" style="width:18px;height:18px;"></i></div>
+            <div>
+                <div class="stat-label">Máx / Mín hoje</div>
+                <div class="stat-value">
+                    {{ weather.previsao[0].temperatura_max | round | int }}° /
+                    {{ weather.previsao[0].temperatura_min | round | int }}°
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        <div class="stat-card">
+            <div class="stat-icon"><i data-lucide="gauge" style="width:18px;height:18px;"></i></div>
+            <div>
+                <div class="stat-label">Condição</div>
+                <div class="stat-value" style="text-transform:capitalize;font-size:0.85rem;">
+                    {{ weather.icon | replace('-', ' ') if weather.icon else '—' }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if weather.previsao %}
+    <div class="section-title">Previsão {{ weather.previsao | length }} dias</div>
+    <div class="forecast-grid">
+        {% set icon_map = {
+            'clear-day': 'sun', 'clear-night': 'moon', 'rain': 'cloud-rain',
+            'snow': 'snowflake', 'sleet': 'cloud-hail', 'wind': 'wind',
+            'fog': 'cloud-fog', 'cloudy': 'cloud',
+            'partly-cloudy-day': 'cloud-sun', 'partly-cloudy-night': 'cloud-moon'
+        } %}
+        {% for dia in weather.previsao %}
+        {% set lucide_icon = icon_map[dia.icon] if dia.icon in icon_map else 'cloud' %}
+        <div class="forecast-card">
+            <div class="fc-day">{% if loop.first %}Hoje{% else %}{{ dia.data }}{% endif %}</div>
+            <div class="fc-icon"><i data-lucide="{{ lucide_icon }}" style="width:22px;height:22px;"></i></div>
+            <div class="fc-max">{{ dia.temperatura_max | round | int }}°</div>
+            <div class="fc-min">{{ dia.temperatura_min | round | int }}°</div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% elif not error %}
+    <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="cloud-sun" style="width:72px;height:72px;"></i></div>
+        <div class="empty-title">Bem-vindo ao SkyPulse</div>
+        <div class="empty-sub">Digite o nome de qualquer cidade do mundo para ver o clima em tempo real.</div>
+    </div>
+    {% endif %}
+
+    {% if historico or populares %}
+    <div class="bottom-grid">
+        <div class="panel">
+            <div class="panel-title">
+                <i data-lucide="history" style="width:16px;height:16px;"></i>
+                Buscas recentes
+            </div>
+            {% if historico %}
+                {% for item in historico %}
+                <a class="history-item" href="/?cidade={{ item.cidade_input | urlencode }}">
+                    <div>
+                        <div class="hi-city">{{ item.cidade_resolvida or item.cidade_input }}</div>
+                        <div class="hi-meta">{{ item.buscado_em[:16] | replace('T', ' ') if item.buscado_em else '' }}</div>
+                    </div>
+                    {% if item.temperatura %}
+                    <div class="hi-temp">{{ item.temperatura | round | int }}°C</div>
+                    {% endif %}
+                </a>
+                {% endfor %}
+            {% else %}
+                <p style="color:var(--muted);font-size:0.85rem;">Nenhuma busca ainda.</p>
+            {% endif %}
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">
+                <i data-lucide="trending-up" style="width:16px;height:16px;"></i>
+                Cidades mais buscadas
+            </div>
+            {% if populares %}
+                {% for item in populares %}
+                <a class="popular-item" href="/?cidade={{ item.cidade_resolvida | urlencode }}">
+                    <div class="pi-city">{{ item.cidade_resolvida }}</div>
+                    <div class="pi-count">{{ item.total }}x</div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <p style="color:var(--muted);font-size:0.85rem;">Nenhuma cidade ainda.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+    lucide.createIcons();
+    document.getElementById('searchForm').addEventListener('submit', function() {
+        var city = document.getElementById('cityInput').value.trim();
+        if (city.length >= 2) {
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+    });
+</script>
+</body>
+</html>
